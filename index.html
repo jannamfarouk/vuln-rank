@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>VulnRank: Vulnerability Prioritization Dashboard</title>
+    <meta
+      name="description"
+      content="Parse Nikto output, score findings by CVSS, asset criticality, exposure and exploit availability, and rank what to fix first."
+    />
+    <script>
+      try {
+        var t = localStorage.getItem("vulnrank.theme");
+        if (t) document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
