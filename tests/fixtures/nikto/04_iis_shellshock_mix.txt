@@ -1,0 +1,22 @@
+- Nikto v2.5.0
+---------------------------------------------------------------------------
++ Target IP:          10.10.20.40
++ Target Hostname:    10.10.20.40
++ Target Port:        80
++ Start Time:         2026-12-18 17:05:19 (GMT2)
+---------------------------------------------------------------------------
++ Server: Microsoft-IIS/7.5
++ /: Retrieved x-powered-by header: ASP.NET.
++ /: Retrieved x-aspnet-version header: 2.0.50727.
++ /: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options
++ OPTIONS: Allowed HTTP Methods: OPTIONS, TRACE, GET, HEAD, POST, PUT, DELETE .
++ OPTIONS: Public HTTP Methods: OPTIONS, TRACE, GET, HEAD, POST .
++ /cgi-bin/status.sh: Site appears vulnerable to the 'shellshock' vulnerability. See: http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2014-6271
++ /search.aspx?q=<script>alert(1)</script>: Cross Site Scripting (XSS) is possible in the q parameter.
++ /admin/login.aspx: Admin login page/section found.
++ /web.config: ASP config file is accessible. See: CVE-2006-0026
++ /: Microsoft IIS 7.5 is end of life. CVE-2010-3972 FTP service may also be affected.
++ 8360 requests: 0 error(s) and 11 item(s) reported on remote host
++ End Time:           2026-12-18 17:07:58 (GMT2) (159 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested

@@ -53,29 +53,43 @@ const RULES = [
   [/Shellshock|CVE-2014-6271/i, () => ({ name: "Shellshock (bash command injection via CGI)", id: "CVE-2014-6271", cvss: 9.8, expl: true, fix: "Update bash. Remove or disable CGI scripts that call bash.", verify: "nmap -sV --script http-shellshock --script-args uri=/cgi-bin/test.sh -p 80 TARGET" })],
   [/Heartbleed|CVE-2014-0160/i, () => ({ name: "Heartbleed (OpenSSL memory disclosure)", id: "CVE-2014-0160", cvss: 7.5, expl: true, port: 443, svc: "HTTPS", fix: "Update OpenSSL, then replace certificates and private keys.", verify: "nmap -p 443 --script ssl-heartbleed TARGET" })],
   [/Server:\s*((Apache|nginx|Microsoft-IIS)\/[\d.]+)/i, (m) => ({ name: "Server version disclosed: " + m[1], cvss: 5.3, fix: "Update to a supported version and hide the banner (for example ServerTokens Prod). Check the version against known CVEs.", verify: VT })],
-  [/Allowed HTTP Methods.*(TRACE|PUT|DELETE)/i, (m) => ({ name: "Dangerous HTTP method enabled (" + m[1].toUpperCase() + ")", cvss: 5.3, fix: "Disable unneeded methods; allow only GET, POST and HEAD.", verify: "nmap -p 80 --script http-methods TARGET" })],
+  [/Allowed HTTP Methods.*\b(TRACE|PUT|DELETE)\b/i, (m) => {
+    const found = [...new Set((m.input.split(/Allowed HTTP Methods/i)[1].match(/\b(TRACE|PUT|DELETE)\b/gi) || []).map((x) => x.toUpperCase()))];
+    return { name: "Dangerous HTTP method enabled (" + found.join(", ") + ")", cvss: 5.3, fix: "Disable unneeded methods; allow only GET, POST and HEAD.", verify: "nmap -p 80 --script http-methods TARGET" };
+  }],
   [/server-status/i, () => ({ name: "/server-status page accessible (information leak)", cvss: 5.3, fix: "Restrict mod_status to localhost or disable it.", verify: "curl -i http://TARGET/server-status" })],
   [/Directory indexing/i, () => ({ name: "Directory indexing enabled", cvss: 5.3, fix: "Disable directory listing (Options -Indexes).", verify: "curl -i http://TARGET/images/" })],
   [/weak SSL|SSLv[23]|TLSv?1\.[01]\b/i, () => ({ name: "Weak SSL/TLS versions supported", cvss: 5.9, port: 443, svc: "HTTPS", fix: "Disable SSLv2, SSLv3, TLS 1.0 and 1.1. Allow TLS 1.2 or newer.", verify: "nmap -p 443 --script ssl-enum-ciphers TARGET" })],
   [/X-Frame-Options/i, () => ({ name: "X-Frame-Options header missing (clickjacking)", cvss: 4.3, fix: "Add X-Frame-Options or a CSP frame-ancestors directive.", verify: "curl -I http://TARGET" })],
   [/Strict-Transport-Security/i, () => ({ name: "HSTS header missing (HTTPS downgrade risk)", cvss: 4.8, port: 443, svc: "HTTPS", fix: "Send a Strict-Transport-Security header over HTTPS.", verify: "curl -I https://TARGET" })],
   [/X-Content-Type-Options/i, () => ({ name: "X-Content-Type-Options header missing", cvss: 3.1, fix: "Add X-Content-Type-Options: nosniff.", verify: "curl -I http://TARGET" })],
+  [/phpinfo/i, () => ({ name: "phpinfo() page exposed (information leak)", cvss: 5.3, fix: "Delete phpinfo.php or any page that calls phpinfo() from the web root.", verify: "curl -i http://TARGET/phpinfo.php" })],
+  [/(\S*wp-config\S*?):?\s/i, (m) => ({ name: "WordPress config backup exposed: " + m[1].replace(/:$/, ""), cvss: 7.5, fix: "Delete the backup file and change the database password and WordPress keys.", verify: "curl -i \"http://TARGET" + m[1].replace(/:$/, "").replace(/#/g, "%23") + "\"" })],
+  [/^(\S+\/[\d.]+\S*) appears to be outdated/i, (m) => ({ name: "Outdated software: " + m[1], cvss: 5.3, fix: "Upgrade to a supported release and check the old version against known CVEs.", verify: VT })],
   [/XSS|cross.site scripting/i, () => ({ name: "Cross-site scripting (XSS)", cvss: 6.1, fix: "Validate input and encode output.", verify: "Manually test the reported parameter in a lab browser." })],
-  [/(\/(phpmyadmin|admin|backup|\.git|\.env|config)\S*)/i, (m) => ({ name: "Sensitive or default file found: " + m[1], cvss: 5.3, fix: "Remove or restrict the path and rotate any exposed credentials.", verify: "curl -i http://TARGET" + m[1] })],
+  [/(\/(phpmyadmin|admin|backup|\.git|\.env|config)[^\s:]*)/i, (m) => ({ name: "Sensitive or default file found: " + m[1], cvss: 5.3, fix: "Remove or restrict the path and rotate any exposed credentials.", verify: "curl -i http://TARGET" + m[1] })],
 ];
 
 export function parseNikto(text, base) {
   const out = [];
   let nohost = false;
+  let port = 80;
   text.split(/\r?\n/).forEach((raw) => {
     const line = raw.trim();
     if (line.charAt(0) !== "+") return;
     const l = line.replace(/^\+\s*/, "");
     if (!l) return;
-    if (/0 host\(s\) tested/i.test(l)) {
+    if (/^0 host\(s\) tested/i.test(l)) {
       nohost = true;
       return;
     }
+    const tp = l.match(/^Target Port:\s*(\d+)/i);
+    if (tp) {
+      port = parseInt(tp[1], 10);
+      return;
+    }
+    // Scanner errors and "no web server" notes are not findings.
+    if (/^(ERROR\b|No web server found)/i.test(l)) return;
     if (/^(Target|Start Time|End Time|Scan terminated|\d+ requests|\d+ host|No CGI|SSL Info|Subject|Ciphers|Issuer|Multiple IPs)/i.test(l)) return;
     let r = null;
     for (const [re, fn] of RULES) {
@@ -99,7 +113,8 @@ export function parseNikto(text, base) {
     r.crit = base.crit;
     r.expo = base.expo;
     r.evid = "+ " + l;
-    r.port = r.port || 80;
+    r.port = r.port || port;
+    if (!r.svc && (r.port === 443 || r.port === 8443)) r.svc = "HTTPS";
     out.push(mk(r));
   });
   return { list: out, nohost };

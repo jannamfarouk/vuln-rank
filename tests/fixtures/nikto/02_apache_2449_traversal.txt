@@ -1,0 +1,21 @@
+- Nikto v2.5.0
+---------------------------------------------------------------------------
++ Target IP:          10.10.20.15
++ Target Hostname:    web01.lab.local
++ Target Port:        80
++ Start Time:         2026-12-18 15:10:42 (GMT2)
+---------------------------------------------------------------------------
++ Server: Apache/2.4.49 (Unix)
++ /: The anti-clickjacking X-Frame-Options header is not present. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options
++ /: The X-Content-Type-Options header is not set. This could allow the user agent to render the content of the site in a different fashion to the MIME type.
++ /: Server may leak inodes via ETags, header found with file /, inode: 2d, size: 5c5e0d5d2a1c0, mtime: gzip. See: http://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2003-1418
++ OPTIONS: Allowed HTTP Methods: GET, POST, OPTIONS, HEAD, TRACE .
++ /server-status: This reveals Apache information. Comment out appropriate line in the Apache conf file or restrict access to allowed sources. See: OSVDB-561
++ /icons/: Directory indexing found.
++ /cgi-bin/.%2e/.%2e/.%2e/.%2e/etc/passwd: Apache 2.4.49 path traversal (CVE-2021-41773) appears to be possible.
++ /.git/HEAD: Git HEAD file found. Full repo details may be present.
++ /backup/: This might be interesting.
++ 8102 requests: 0 error(s) and 10 item(s) reported on remote host
++ End Time:           2026-12-18 15:12:03 (GMT2) (81 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested
